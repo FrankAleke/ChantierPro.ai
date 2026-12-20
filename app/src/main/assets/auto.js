@@ -14,11 +14,55 @@ sel.insertAdjacentHTML('afterend',`<div id="apanel">
 <label>Grand côté réel de la référence (cm)</label><input id="rcm" type="number" step="any" inputmode="decimal" value="8.56"></div>
 <div id="adist" style="display:none"><label>Distance caméra → objet (cm)</label><input id="dcm" type="number" step="any" inputmode="decimal" value="40">
 <label>Angle de vue de la caméra (°)</label><input id="fov" type="number" step="any" inputmode="decimal" value="68"></div>
+<label>Profondeur de l’objet (cm), pour le volume</label><input id="prof" type="number" step="any" inputmode="decimal" placeholder="facultatif">
+<label style="display:flex;gap:8px;align-items:center;margin-top:10px"><input type="checkbox" id="rul" style="width:24px"> Règle à l’écran</label>
 <label>Sensibilité de détection (plus haut = zone plus large)</label>
 <input id="tol" type="range" min="10" max="90" value="35" style="padding:0">
 <p style="color:var(--mut);font-size:14px;margin:6px 0">Pose l’objet et la référence sur un fond uni, d’une couleur différente. Touche le milieu de l’objet : la zone jaune montre ce que l’appli a détecté.</p></div>`);
 q('smode').onchange=()=>{const v=q('smode').value;q('aref').style.display=v==='ref'?'block':'none';q('adist').style.display=v==='dist'?'block':'none'};
 q('rpre').onchange=()=>{if(q('rpre').value)q('rcm').value=q('rpre').value};
+
+q('cst').insertAdjacentHTML('afterend','<div class="res" id="ares" style="display:none"></div><button class="b" id="asave" style="display:none;width:100%">Enregistrer la mesure</button>');
+const fA=a=>a<1?(a*10000).toFixed(0)+' cm²':a.toFixed(2)+' m²';
+const fV=v=>v<0.001?(v*1e6).toFixed(0)+' cm³':v<1?(v*1000).toFixed(1)+' L':v.toFixed(3)+' m³';
+let last=null,cache='';
+function upd(a){
+ if(!a||!scale){q('ares').style.display='none';q('asave').style.display='none';last=null;return}
+ const L=Math.max(a.wU,a.hU)*scale,l=Math.min(a.wU,a.hU)*scale,pr=parseFloat(q('prof').value)/100,A=L*l,V=pr>0?A*pr:0;
+ last={L,l,A,V};
+ const t='Dimensions : '+fmt(L)+' × '+fmt(l)+'\nSurface : '+fA(A)+(V?'\nVolume : '+fV(V):'');
+ if(t!==cache){cache=t;q('ares').innerHTML=t.split('\n').join('<br>')}
+ q('ares').style.display='block';q('asave').style.display='block';
+}
+let hist=[];try{hist=JSON.parse(localStorage.getItem('cp_hist')||'[]')}catch(e){}
+function saveH(){try{localStorage.setItem('cp_hist',JSON.stringify(hist))}catch(e){}}
+function showH(){
+ q('hlist').innerHTML=hist.length?hist.map((h,i)=>'<div class="res"><b>'+h.n+'</b> <small>'+h.d+'</small>'+fmt(h.L)+' × '+fmt(h.l)+'<small>Surface '+fA(h.A)+(h.V?' | Volume '+fV(h.V):'')+'</small><button class="b g" data-del="'+i+'" style="margin-top:6px">Supprimer</button></div>').join(''):'<p style="color:var(--mut)">Aucune mesure enregistrée.</p>';
+}
+q('asave').onclick=()=>{if(!last)return;const n=new Date();hist.unshift(Object.assign({n:'Mesure '+(hist.length+1),d:n.toLocaleDateString('fr-FR')+' '+n.toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'})},last));saveH();showH();st('Mesure enregistrée dans l’onglet Outils.')};
+
+// onglet Outils
+document.querySelector('main').insertAdjacentHTML('beforeend',`<section id="s6">
+<div class="card"><h2>Calculatrice</h2><div class="res" id="cdis" style="font-size:26px;text-align:right;min-height:48px">0</div>
+<div id="ckeys" style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:10px"></div></div>
+<div class="card"><h2>Historique des mesures</h2><div id="hlist"></div></div></section>`);
+document.getElementById('nav').insertAdjacentHTML('beforeend','<button data-t="6">Outils</button>');
+document.querySelectorAll('#nav button').forEach(b=>{b.style.fontSize='13px'});
+document.querySelector('#nav button[data-t="6"]').onclick=function(){document.querySelectorAll('#nav button').forEach(x=>x.classList.remove('on'));this.classList.add('on');document.querySelectorAll('section').forEach((s,i)=>s.classList.toggle('on',i==6))};
+q('hlist').addEventListener('click',e=>{const i=e.target.dataset.del;if(i==null)return;hist.splice(+i,1);saveH();showH()});
+showH();
+let ex='';
+const keys=['AC','⌫','(',')','7','8','9','÷','4','5','6','×','1','2','3','−','0','.','=','+'];
+q('ckeys').innerHTML=keys.map(k=>'<button class="b g" style="margin:0;font-size:22px;padding:14px 0" data-k="'+k+'">'+k+'</button>').join('');
+q('ckeys').addEventListener('click',e=>{
+ const k=e.target.dataset.k;if(!k)return;
+ if(ex==='Erreur')ex='';
+ if(k==='AC')ex='';else if(k==='⌫')ex=ex.slice(0,-1);
+ else if(k==='='){const s=ex.replace(/×/g,'*').replace(/÷/g,'/').replace(/−/g,'-');
+  if(s&&/^[0-9+\-*\/().\s]+$/.test(s)){try{const r=Function('"use strict";return ('+s+')')();ex=isFinite(r)?String(+r.toFixed(6)):'Erreur'}catch(err){ex='Erreur'}}}
+ else ex+=k;
+ q('cdis').textContent=ex||'0';
+});
 
 function sc(){if(q('smode').value!=='dist')return;const d=parseFloat(q('dcm').value)/100,v=parseFloat(q('fov').value);if(d>0&&v>10&&v<150)scale=d*2*Math.tan(v*Math.PI/360)}
 function grab(){
@@ -78,6 +122,7 @@ function run(m,p){
   st(cnt/(w*h)>0.6?'Zone trop large.<small>Baisse la sensibilité ou utilise un fond uni.</small>':'Objet mesuré.<small>Mesure valable pour la face tournée vers la caméra, à la même distance que la référence.</small>');
  }
  autos.push(item);
+if(!ref)upd(item);
 }
 ov.addEventListener('pointerdown',e=>{
  const m=q('cmode').value;if(m.slice(0,2)!=='a_')return;
@@ -85,8 +130,21 @@ ov.addEventListener('pointerdown',e=>{
  const r=ov.getBoundingClientRect();run(m,{x:(e.clientX-r.left)/r.width,y:(e.clientY-r.top)/r.width});
 },true);
 function dr(){
- if(!q('s5').classList.contains('on')||!autos.length)return;
- sc();const W=wrap.clientWidth,dp=devicePixelRatio||1;oc.setTransform(dp,0,0,dp,0,0);
+ if(!q('s5').classList.contains('on'))return;
+ sc();const W=wrap.clientWidth,H=wrap.clientHeight,dp=devicePixelRatio||1;oc.setTransform(dp,0,0,dp,0,0);
+ if(q('rul').checked&&scale){
+  const ppc=W/(scale*100);
+  if(ppc>=2){oc.fillStyle='#f2c200';oc.strokeStyle='#f2c200';oc.lineWidth=1.5;oc.font='700 13px sans-serif';
+   for(let i=0;i*ppc<Math.max(W,H);i++){
+    const p=i*ppc,len=i%10===0?26:i%5===0?18:9;
+    oc.beginPath();
+    if(p<=H){oc.moveTo(0,p);oc.lineTo(len,p)}
+    if(p<=W){oc.moveTo(p,0);oc.lineTo(p,len)}
+    oc.stroke();
+    if(i%10===0&&i>0){if(p<=H)oc.fillText(i,30,p+4);if(p<=W)oc.fillText(i,p-6,40)}
+   }}
+ }
+ const lastObj=[...autos].reverse().find(a=>a.kind==='obj');upd(lastObj);
  autos.forEach(a=>{
   const col=a.kind==='ref'?'#4cd964':'#f2c200';
   oc.drawImage(a.mk,0,0,W,W*a.mk.height/a.mk.width);
