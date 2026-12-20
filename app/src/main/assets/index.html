@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Chantier Pro</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{--bg:#ecebe6;--card:#fff;--ink:#22252a;--mut:#5d636b;--line:#cfcdc4;--y:#f2c200;--yi:#22252a;--ok:#2d7a3e;--bad:#b3261e;box-sizing:border-box}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#1b1d20;--card:#26292e;--ink:#f1f0ea;--mut:#a3a8af;--line:#3b4047;--ok:#6fcf86;--bad:#ff8a80}}
+:root[data-theme="dark"]{--bg:#1b1d20;--card:#26292e;--ink:#f1f0ea;--mut:#a3a8af;--line:#3b4047;--ok:#6fcf86;--bad:#ff8a80}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,sans-serif;padding-bottom:70px}
+header{background:var(--y);color:var(--yi);padding:14px 16px;font:700 24px/1 "Barlow Condensed",Impact,sans-serif;display:flex;justify-content:space-between;align-items:center}
+header button{background:var(--yi);color:var(--y);border:0;border-radius:6px;padding:6px 10px;font:600 14px sans-serif}
+main{padding:14px;max-width:560px;margin:auto}
+section{display:none}section.on{display:block}
+.card{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:14px;margin-bottom:14px}
+h2{font:700 22px/1.1 "Barlow Condensed",Impact,sans-serif;margin:0 0 10px}
+label{display:block;font-size:14px;color:var(--mut);margin:8px 0 2px}
+input,select{width:100%;font:600 18px sans-serif;padding:10px;border:1.5px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink)}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+button.b{background:var(--yi);color:var(--y);border:0;border-radius:6px;padding:12px 14px;font:700 17px sans-serif;margin-top:10px}
+button.g{background:transparent;color:var(--ink);border:1.5px solid var(--line)}
+.res{margin-top:10px;padding:10px;border-left:6px solid var(--y);background:var(--bg);font-size:17px;font-weight:600}
+.res small{display:block;color:var(--mut);font-weight:400;font-size:14px}
+.big{font:700 64px/1 "Barlow Condensed",Impact,sans-serif}
+.ok{color:var(--ok)}.bad{color:var(--bad)}
+nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:var(--yi)}
+nav button{flex:1;background:none;border:0;color:#bbb;padding:14px 2px;font:600 14px sans-serif}
+nav button.on{color:var(--y);box-shadow:inset 0 3px 0 var(--y)}
+#lv{width:100%;max-width:300px;aspect-ratio:1;margin:8px auto;display:block}
+canvas#pl{width:100%;height:340px;background:var(--card);border:1.5px solid var(--line);border-radius:8px;touch-action:none}
+details{border-top:1px solid var(--line);padding:8px 0}summary{font-weight:600;font-size:17px}
+details ol,details ul{margin:6px 0 4px;padding-left:20px}details li{margin:3px 0}
+.pit{border:1.5px solid var(--line);border-radius:8px;padding:12px;margin-bottom:12px}
+</style>
+</head>
+<body>
+<header><span>CHANTIER PRO</span><button id="th">Clair / Sombre</button></header>
+<main>
+
+<section id="s0">
+<div class="card"><h2>Niveau et inclinomètre</h2>
+<canvas id="lv" width="300" height="300"></canvas>
+<div style="text-align:center"><div class="big" id="ang">0.0°</div><div id="pct" style="font-weight:600">Pente : 0.0 %</div></div>
+<label>Position du téléphone</label>
+<select id="mode"><option value="flat">À plat sur la surface</option><option value="up">Debout, dos contre le mur ou le poteau</option></select>
+<div class="row"><button class="b" id="act">Activer le capteur</button><button class="b g" id="cal">Mettre à zéro</button></div>
+<div class="res" id="sens">Capteur inactif.<small>Pose le téléphone sur une surface plane, puis « Mettre à zéro ». Retourne-le à 180° pour contrôler.</small></div>
+</div>
+<div class="card"><h2>Pente à partir de deux mesures</h2>
+<div class="row"><div><label>Distance horizontale (m)</label><input id="pd" type="number" inputmode="decimal"></div><div><label>Dénivelé (m)</label><input id="ph" type="number" inputmode="decimal"></div></div>
+<button class="b" id="pb">Calculer</button><div class="res" id="pr">—</div></div>
+</section>
+
+<section id="s1">
+<div class="card"><h2>Nivellement : cote d’un point</h2>
+<div class="row"><div><label>Cote du repère (m)</label><input id="nr" type="number" inputmode="decimal" step="any"></div><div><label>Lecture arrière sur repère (m)</label><input id="na" type="number" inputmode="decimal" step="any"></div></div>
+<div class="row"><div><label>Lecture avant sur le point (m)</label><input id="nv" type="number" inputmode="decimal" step="any"></div><div><label>Cote à atteindre (m)</label><input id="nt" type="number" inputmode="decimal" step="any"></div></div>
+<button class="b" id="nb">Calculer</button><div class="res" id="nres">—</div></div>
+
+<div class="card"><h2>Volume de fouille</h2>
+<div class="row"><div><label>Longueur (m)</label><input id="vl" type="number" inputmode="decimal"></div><div><label>Largeur (m)</label><input id="vw" type="number" inputmode="decimal"></div></div>
+<div class="row"><div><label>Profondeur (m)</label><input id="vh" type="number" inputmode="decimal"></div><div><label>Foisonnement (%)</label><input id="vf" type="number" inputmode="decimal" value="25"></div></div>
+<label>Capacité d’un camion (m³)</label><input id="vc" type="number" inputmode="decimal" value="10">
+<button class="b" id="vb">Calculer</button><div class="res" id="vres">—</div></div>
+
+<div class="card"><h2>Équerrage d’un rectangle</h2>
+<div class="row"><div><label>Côté A (m)</label><input id="ea" type="number" inputmode="decimal"></div><div><label>Côté B (m)</label><input id="eb" type="number" inputmode="decimal"></div></div>
+<label>Diagonale mesurée (m)</label><input id="ed" type="number" inputmode="decimal">
+<button class="b" id="eq">Vérifier</button><div class="res" id="eres">—</div></div>
+</section>
+
+<section id="s2">
+<div class="card"><h2>Plan à main levée</h2>
+<div class="row"><div><label>Un carreau de grille =</label><select id="gs"><option value=".25">0,25 m</option><option value=".5" selected>0,5 m</option><option value="1">1 m</option><option value="2">2 m</option></select></div><div><label>Total des segments</label><div class="res" id="tot" style="margin:0">0.00 m</div></div></div>
+<p style="color:var(--mut);font-size:14px;margin:8px 0">Touche deux points pour tracer un segment. La longueur s’affiche sur chaque trait.</p>
+<canvas id="pl" width="520" height="680"></canvas>
+<div class="row"><button class="b g" id="un">Annuler</button><button class="b g" id="cl">Tout effacer</button></div></div>
+</section>
+
+<section id="s3">
+<div class="card"><h2>Les 3 fosses d’ascenseur</h2><div id="pits"></div>
+<p style="color:var(--mut);font-size:14px">Les données restent sur ce téléphone.</p></div>
+</section>
+
+<section id="s4">
+<div class="card"><h2>Trouver la solution</h2>
+<p style="margin-top:0;color:var(--mut)">Pistes de chef de chantier. Pour toute décision sur la structure ou les talus profonds, valide avec l’ingénieur.</p>
+<details open><summary>De l’eau dans la fosse</summary><ol>
+<li>Repère d’où elle vient : nappe, pluie, source ou fuite de réseau.</li>
+<li>Creuse un puisard dans un coin, plus bas que le fond, et pose la pompe dedans.</li>
+<li>Fais une rigole en pente vers le puisard (au moins 1 %).</li>
+<li>Étale du gravier propre ou du tout-venant sur le fond.</li>
+<li>Pompe avant de couler le béton de propreté. Ne coule jamais dans l’eau.</li>
+<li>Si l’eau revient vite, prévois un drainage périphérique et préviens l’ingénieur.</li></ol></details>
+<details><summary>Fond de fouille mou ou boueux</summary><ol>
+<li>Évite de rouler dessus avec les engins.</li>
+<li>Purge la couche molle jusqu’au bon sol.</li>
+<li>Remplace par du tout-venant compacté par couches de 20 cm.</li>
+<li>Demande le contrôle de portance avant de ferrailler.</li></ol></details>
+<details><summary>Talus qui s’effondre, fouille près d’un mur voisin</summary><ul>
+<li>Arrête le travail dans la zone et fais sortir les gens.</li>
+<li>Garde engins et tas de terre loin du bord, au moins la profondeur de la fouille.</li>
+<li>Adoucis la pente du talus ou mets des blindages ou étais.</li>
+<li>Surveille les fissures près des murs voisins. Prends des photos datées.</li>
+<li>Après la pluie, contrôle avant de redescendre.</li></ul></details>
+<details><summary>Le fond n’est pas au bon niveau</summary><ol>
+<li>Refais le nivellement depuis un repère fixe (onglet Cotes).</li>
+<li>Trop haut : repasse la pelle. Trop bas : remblai compacté, jamais de terre meuble.</li>
+<li>Marque les cotes avec des piquets peints aux quatre coins.</li></ol></details>
+<details><summary>Fosse d’ascenseur : points à contrôler</summary><ul>
+<li>Dimensions finies et profondeur selon le plan de l’ascensoriste.</li>
+<li>Verticalité des parois, à l’aplomb sur toute la hauteur.</li>
+<li>Équerrage : diagonales égales.</li>
+<li>Fond plan et horizontal, avec un puisard si prévu.</li>
+<li>Étanchéité si la nappe est haute.</li></ul></details>
+<details><summary>Sécurité sur le chantier</summary><ul>
+<li>Gilet et bottes pour tout le monde.</li>
+<li>Échelle solide qui dépasse du bord de 1 m.</li>
+<li>Éclairage suffisant pour le travail de nuit.</li>
+<li>Barrière autour des fosses ouvertes.</li></ul></details>
+</div>
+</section>
+
+<section id="s5" class="on">
+<div class="card"><h2>Caméra de mesure</h2>
+<div id="cwrap" style="position:relative;background:#000;border-radius:8px;overflow:hidden;min-height:240px"><video id="vid" playsinline muted style="width:100%;display:none"></video><img id="snap" alt="" style="width:100%;display:none"><canvas id="ov" style="position:absolute;left:0;top:0;width:100%;height:100%;touch-action:none"></canvas></div>
+<div class="row"><button class="b" id="copen">Ouvrir la caméra</button><label style="display:block;text-align:center;border-radius:6px;padding:12px 14px;margin-top:10px;background:var(--yi);color:var(--y);font:700 17px sans-serif">Prendre une photo<input id="cfile" type="file" accept="image/*" capture="environment" hidden></label></div>
+<div class="res" id="cst">Ouvre la caméra, puis calibre avec un objet de taille connue.</div>
+<label>Outil</label>
+<select id="cmode"><option value="cal">1. Calibrer : toucher les 2 bouts d’une référence</option><option value="mes">2. Mesurer une longueur : 2 points</option><option value="ang">3. Mesurer un angle : 3 points (sommet au milieu)</option></select>
+<label>Longueur réelle de la référence (m)</label><input id="cref" type="number" inputmode="decimal" step="any" value="1">
+<label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="cg" checked style="width:24px"> Lignes d’horizon et d’aplomb</label>
+<div class="row"><button class="b g" id="cflip">Sens des lignes</button><button class="b g" id="cfz">Figer l’image</button></div>
+<div class="row"><button class="b g" id="cun">Annuler</button><button class="b g" id="ccl">Tout effacer</button></div>
+<button class="b" id="ccap" style="width:100%">Capturer avec les mesures</button>
+<p style="color:var(--mut);font-size:14px">Pour une mesure juste : tiens le téléphone bien en face de la surface, et mesure sur le même plan que la référence (un mètre ou une règle posée contre le mur, ou une dimension connue comme un parpaing). Précision de l’ordre de 1 à 3 %.</p>
+</div></section>
+</main>
+
+<nav id="nav"><button class="on" data-t="5">Caméra</button><button data-t="0">Niveau</button><button data-t="1">Cotes</button><button data-t="2">Plan</button><button data-t="3">Fosses</button><button data-t="4">Aide</button></nav>
+
+<script>
+const $=id=>document.getElementById(id), n=id=>parseFloat($(id).value), f=(x,d=2)=>isFinite(x)?x.toFixed(d):'—';
+$('th').onclick=()=>{const r=document.documentElement,dark=matchMedia('(prefers-color-scheme:dark)').matches;const cur=r.dataset.theme||(dark?'dark':'light');r.dataset.theme=cur==='dark'?'light':'dark'};
+document.querySelectorAll('#nav button').forEach(b=>b.onclick=()=>{document.querySelectorAll('#nav button').forEach(x=>x.classList.remove('on'));b.classList.add('on');document.querySelectorAll('section').forEach((s,i)=>s.classList.toggle('on',i==b.dataset.t));if(b.dataset.t==2)draw()});
+
+// niveau
+let b0=0,g0=0,beta=0,gamma=0,live=false;
+function handler(e){live=true;beta=e.beta||0;gamma=e.gamma||0;render()}
+$('act').onclick=()=>{addEventListener('deviceorientation',handler);setTimeout(()=>{if(!live)$('sens').textContent='Aucun capteur détecté.'},1500)};
+$('cal').onclick=()=>{const m=$('mode').value;b0=m==='flat'?beta:beta-90;g0=gamma;render()};
+$('mode').onchange=()=>{b0=0;g0=0;render()};
+function vals(){const m=$('mode').value;return[gamma-g0,(m==='flat'?beta:beta-90)-b0]}
+function render(){
+ const[x,y]=vals(),a=Math.hypot(x,y),c=$('lv').getContext('2d'),r=130;
+ const cs=getComputedStyle(document.documentElement);c.clearRect(0,0,300,300);
+ c.lineWidth=3;c.strokeStyle=cs.getPropertyValue('--ink');c.beginPath();c.arc(150,150,r,0,7);c.stroke();
+ c.lineWidth=1;c.beginPath();c.moveTo(150,20);c.lineTo(150,280);c.moveTo(20,150);c.lineTo(280,150);c.stroke();
+ c.beginPath();c.arc(150,150,26,0,7);c.stroke();
+ let dx=Math.max(-1,Math.min(1,x/15))*(r-18),dy=Math.max(-1,Math.min(1,y/15))*(r-18),d=Math.hypot(dx,dy);if(d>r-18){dx*=(r-18)/d;dy*=(r-18)/d}
+ c.fillStyle=a<0.3?cs.getPropertyValue('--ok'):'#f2c200';c.beginPath();c.arc(150+dx,150+dy,18,0,7);c.fill();c.stroke();
+ $('ang').textContent=a.toFixed(1)+'°';
+ $('pct').textContent='Pente : '+f(Math.tan(a*Math.PI/180)*100,1)+' %  |  X '+x.toFixed(1)+'°  Y '+y.toFixed(1)+'°';
+ if(live)$('sens').innerHTML=a<0.3?'<span class="ok">Surface de niveau.</span>':'Incliné de '+a.toFixed(1)+'°.';
+}
+render();
+$('pb').onclick=()=>{const d=n('pd'),h=n('ph');$('pr').innerHTML=`Pente : ${f(h/d*100,2)} % <small>Angle ${f(Math.atan(h/d)*180/Math.PI,2)}° | rapport 1/${f(d/h,0)} | longueur suivant la pente ${f(Math.hypot(d,h))} m</small>`};
+
+// cotes
+$('nb').onclick=()=>{const r=n('nr'),a=n('na'),v=n('nv'),t=n('nt'),hi=r+a,p=hi-v;
+ let s=`Hauteur d’instrument : ${f(hi)} m<br>Cote du point : ${f(p)} m`;
+ if(isFinite(t)){const e=p-t;s+=`<small>${Math.abs(e)<0.005?'<span class="ok">Au niveau.</span>':e>0?`<span class="bad">Trop haut de ${f(e*100,1)} cm : à creuser.</span>`:`<span class="bad">Trop bas de ${f(-e*100,1)} cm : à remblayer.</span>`}</small>`;
+ s+=`<small>Lecture à viser sur la mire pour atteindre ${f(t)} m : ${f(hi-t)} m</small>`}
+ $('nres').innerHTML=isFinite(p)?s:'Remplis le repère, la lecture arrière et la lecture avant.'};
+$('vb').onclick=()=>{const v=n('vl')*n('vw')*n('vh'),fo=v*(1+(n('vf')||0)/100),c=n('vc')||10;
+ $('vres').innerHTML=`En place : ${f(v)} m³<small>Foisonné : ${f(fo)} m³ | environ ${Math.ceil(fo/c)} camions de ${c} m³</small>`};
+$('eq').onclick=()=>{const a=n('ea'),b=n('eb'),d=n('ed'),t=Math.hypot(a,b),e=d-t;
+ $('eres').innerHTML=isFinite(e)?`Diagonale théorique : ${f(t,3)} m<small>${Math.abs(e)<=0.01?'<span class="ok">Équerre correcte</span>':`<span class="bad">Écart de ${f(e*100,1)} cm : corrige l’angle</span>`} (tolérance 1 cm)</small>`:'Remplis les trois mesures.'};
+
+// plan
+const cv=$('pl'),cx=cv.getContext('2d');let segs=[],pend=null;
+function draw(){
+ const cs=getComputedStyle(document.documentElement),g=parseFloat($('gs').value),px=40;cx.clearRect(0,0,cv.width,cv.height);
+ cx.strokeStyle=cs.getPropertyValue('--line');cx.lineWidth=1;cx.beginPath();
+ for(let x=0;x<=cv.width;x+=px){cx.moveTo(x,0);cx.lineTo(x,cv.height)}for(let y=0;y<=cv.height;y+=px){cx.moveTo(0,y);cx.lineTo(cv.width,y)}cx.stroke();
+ let tot=0;cx.font='700 20px sans-serif';cx.lineWidth=4;
+ segs.forEach(s=>{const L=Math.hypot(s[2]-s[0],s[3]-s[1])/px*g;tot+=L;cx.strokeStyle=cs.getPropertyValue('--ink');cx.beginPath();cx.moveTo(s[0],s[1]);cx.lineTo(s[2],s[3]);cx.stroke();
+  const mx=(s[0]+s[2])/2,my=(s[1]+s[3])/2,t=L.toFixed(2)+' m',w=cx.measureText(t).width;cx.fillStyle='#f2c200';cx.fillRect(mx-w/2-4,my-14,w+8,26);cx.fillStyle='#22252a';cx.fillText(t,mx-w/2,my+6)});
+ if(pend){cx.fillStyle='#b3261e';cx.beginPath();cx.arc(pend[0],pend[1],8,0,7);cx.fill()}
+ $('tot').textContent=tot.toFixed(2)+' m';
+}
+cv.addEventListener('pointerdown',e=>{const r=cv.getBoundingClientRect(),k=cv.width/r.width,px=40;
+ const x=Math.round((e.clientX-r.left)*k/px)*px,y=Math.round((e.clientY-r.top)*k/px)*px;
+ if(!pend)pend=[x,y];else{if(x!==pend[0]||y!==pend[1])segs.push([pend[0],pend[1],x,y]);pend=[x,y]}draw()});
+cv.addEventListener('dblclick',()=>{pend=null;draw()});
+$('un').onclick=()=>{segs.pop();pend=null;draw()};$('cl').onclick=()=>{segs=[];pend=null;draw()};$('gs').onchange=draw;
+
+// fosses
+let pits=[1,2,3].map(i=>({nom:'Fosse '+i,l:'',w:'',h:'',cote:'',etat:'À creuser',eau:false}));
+try{const s=localStorage.getItem('cp_pits');if(s)pits=JSON.parse(s)}catch(e){}
+function save(){try{localStorage.setItem('cp_pits',JSON.stringify(pits))}catch(e){}}
+function showPits(){
+ $('pits').innerHTML=pits.map((p,i)=>{const v=p.l*p.w*p.h;return`<div class="pit"><input data-i="${i}" data-k="nom" value="${p.nom}" style="font-weight:700">
+ <div class="row"><div><label>Longueur (m)</label><input type="number" inputmode="decimal" data-i="${i}" data-k="l" value="${p.l}"></div><div><label>Largeur (m)</label><input type="number" inputmode="decimal" data-i="${i}" data-k="w" value="${p.w}"></div></div>
+ <div class="row"><div><label>Profondeur (m)</label><input type="number" inputmode="decimal" data-i="${i}" data-k="h" value="${p.h}"></div><div><label>Cote du fond (m)</label><input type="number" inputmode="decimal" data-i="${i}" data-k="cote" value="${p.cote}"></div></div>
+ <label>État</label><select data-i="${i}" data-k="etat">${['À creuser','Creusée','Fond nivelé','Béton de propreté','Ferraillée','Coulée'].map(o=>`<option ${o==p.etat?'selected':''}>${o}</option>`).join('')}</select>
+ <label style="display:flex;gap:8px;align-items:center;margin-top:10px"><input type="checkbox" style="width:24px" data-i="${i}" data-k="eau" ${p.eau?'checked':''}> Présence d’eau</label>
+ <div class="res">${v>0?'Volume : '+f(v)+' m³':'Volume : —'}${p.eau?'<small class="bad">Pompage nécessaire avant de continuer.</small>':''}</div></div>`}).join('')}
+$('pits').addEventListener('change',e=>{const t=e.target,i=t.dataset.i;if(i==null)return;pits[i][t.dataset.k]=t.type==='checkbox'?t.checked:t.value;save();showPits()});
+showPits();
+
+// caméra
+const ov=$('ov'),oc=ov.getContext('2d'),vid=$('vid'),snap=$('snap'),wrap=$('cwrap');
+let items=[],cur=[],scale=null,roll=0,flip=1,stream=null;
+addEventListener('devicemotion',e=>{const a=e.accelerationIncludingGravity;if(!a||a.x==null||!a.y)return;let r=Math.atan2(a.x,a.y)*180/Math.PI;if(r>90)r-=180;if(r<-90)r+=180;roll=r});
+$('copen').onclick=async()=>{
+ try{
+  stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1920}},audio:false});
+  vid.srcObject=stream;vid.style.display='block';snap.style.display='none';await vid.play();
+  $('cst').innerHTML='Caméra active. Choisis un outil et touche l’écran.';
+ }catch(e){$('cst').innerHTML='Caméra non disponible.<small>Autorise la caméra dans les réglages de l’appli, ou utilise « Prendre une photo ».</small>'}
+};
+$('cfile').onchange=e=>{const f=e.target.files[0];if(!f)return;snap.src=URL.createObjectURL(f);snap.style.display='block';vid.style.display='none';items=[];cur=[];$('cst').textContent='Photo chargée. Calibre d’abord avec une référence.'};
+$('cfz').onclick=()=>{if(!vid.srcObject)return;if(vid.paused){vid.play();$('cfz').textContent='Figer l’image'}else{vid.pause();$('cfz').textContent='Reprendre'}};
+$('cflip').onclick=()=>{flip=-flip};
+$('cun').onclick=()=>{if(cur.length)cur=[];else items.pop()};
+$('ccl').onclick=()=>{items=[];cur=[]};
+$('cmode').onchange=()=>{cur=[]};
+ov.addEventListener('pointerdown',e=>{
+ const r=ov.getBoundingClientRect(),p={x:(e.clientX-r.left)/r.width,y:(e.clientY-r.top)/r.width};cur.push(p);
+ const m=$('cmode').value,need=m==='ang'?3:2;
+ if(cur.length<need)return;
+ if(m==='cal'){const real=parseFloat($('cref').value),d=Math.hypot(cur[1].x-cur[0].x,cur[1].y-cur[0].y);if(real>0&&d>0){scale=real/d;items.push({t:'cal',p:cur,real});$('cst').innerHTML='Échelle réglée : '+real+' m sur la référence.<small>Passe à « Mesurer une longueur ».</small>'}}
+ else if(m==='mes'){items.push({t:'seg',p:cur});if(!scale)$('cst').textContent='Pas encore calibré : fais l’étape 1 d’abord.'}
+ else items.push({t:'ang',p:cur});
+ cur=[];
+});
+function tag(t,x,y,col){oc.font='700 17px sans-serif';const w=oc.measureText(t).width;oc.fillStyle=col||'#f2c200';oc.fillRect(x-w/2-5,y-13,w+10,24);oc.fillStyle='#22252a';oc.fillText(t,x-w/2,y+5)}
+function dcam(){
+ if(!$('s5').classList.contains('on'))return;
+ const W=wrap.clientWidth,H=wrap.clientHeight,d=devicePixelRatio||1;
+ if(ov.width!==Math.round(W*d)||ov.height!==Math.round(H*d)){ov.width=Math.round(W*d);ov.height=Math.round(H*d)}
+ oc.setTransform(d,0,0,d,0,0);oc.clearRect(0,0,W,H);
+ if($('cg').checked){
+  const a=flip*roll*Math.PI/180;oc.save();oc.translate(W/2,H/2);oc.rotate(a);
+  const ok=Math.abs(roll)<0.5;oc.strokeStyle=ok?'#4cd964':'#ffffff';oc.lineWidth=2;oc.setLineDash([10,8]);
+  oc.beginPath();oc.moveTo(-W,0);oc.lineTo(W,0);oc.moveTo(0,-H);oc.lineTo(0,H);oc.stroke();oc.restore();oc.setLineDash([]);
+  tag('Inclinaison '+Math.abs(roll).toFixed(1)+'°',W/2,18,ok?'#4cd964':'#f2c200');
+ }
+ const P=p=>[p.x*W,p.y*W];
+ oc.lineWidth=3;
+ items.concat(cur.length?[{t:'tmp',p:cur}]:[]).forEach(it=>{
+  const q=it.p.map(P);
+  oc.strokeStyle=it.t==='cal'?'#4cd964':'#f2c200';oc.fillStyle=oc.strokeStyle;
+  oc.beginPath();q.forEach((a,i)=>i?oc.lineTo(a[0],a[1]):oc.moveTo(a[0],a[1]));oc.stroke();
+  q.forEach(a=>{oc.beginPath();oc.arc(a[0],a[1],6,0,7);oc.fill()});
+  if(it.t==='seg'||it.t==='cal'){
+   const L=Math.hypot(it.p[1].x-it.p[0].x,it.p[1].y-it.p[0].y)*(scale||0);
+   const txt=it.t==='cal'?'Réf. '+it.real+' m':scale?(L<1?(L*100).toFixed(1)+' cm':L.toFixed(2)+' m'):'non calibré';
+   tag(txt,(q[0][0]+q[1][0])/2,(q[0][1]+q[1][1])/2-18,it.t==='cal'?'#4cd964':null);
+  }else if(it.t==='ang'){
+   const u=[q[0][0]-q[1][0],q[0][1]-q[1][1]],v=[q[2][0]-q[1][0],q[2][1]-q[1][1]];
+   const ang=Math.acos((u[0]*v[0]+u[1]*v[1])/(Math.hypot(...u)*Math.hypot(...v)))*180/Math.PI;
+   tag(ang.toFixed(1)+'°',q[1][0],q[1][1]-22);
+  }
+ });
+}
+setInterval(dcam,80);
+$('ccap').onclick=()=>{
+ const src=snap.style.display==='block'?snap:vid,sw=src.naturalWidth||src.videoWidth,sh=src.naturalHeight||src.videoHeight;
+ if(!sw){$('cst').textContent='Rien à capturer : ouvre la caméra ou charge une photo.';return}
+ const c=document.createElement('canvas');c.width=sw;c.height=sh;const x=c.getContext('2d');x.drawImage(src,0,0,sw,sh);x.drawImage(ov,0,0,sw,sh);
+ const du=c.toDataURL('image/jpeg',.9);snap.src=du;snap.style.display='block';let saved=false;try{if(window.Android&&Android.saveImage){Android.saveImage(du);saved=true}}catch(e){}
+ vid.style.display='none';
+ if(stream){stream.getTracks().forEach(t=>t.stop());stream=null;vid.srcObject=null}
+ items=[];cur=[];$('cst').innerHTML=saved?'Image enregistrée dans la galerie (dossier ChantierPro).<small>Touche « Ouvrir la caméra » pour continuer.</small>':'Image capturée avec les mesures.';
+};
+if(window.Android)setTimeout(()=>$('copen').click(),500);
+</script>
+</body>
+</html>
